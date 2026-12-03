@@ -42,6 +42,9 @@ void StyleSheet::MergeStyleSheet(const StyleSheet& other_sheet)
 
 	root->MergeHierarchy(other_sheet.root.get(), specificity_offset);
 	specificity_offset += other_sheet.specificity_offset;
+	class_index = {};
+	pseudo_class_index = {};
+	requirement_index_built = false;
 
 	// Any matching @keyframe names are overridden as per CSS rules
 	keyframes.reserve(keyframes.size() + other_sheet.keyframes.size());
@@ -67,6 +70,37 @@ void StyleSheet::BuildNodeIndex()
 	RMLUI_ZoneScoped;
 	styled_node_index = {};
 	root->BuildIndex(styled_node_index);
+	class_index = {};
+	pseudo_class_index = {};
+	root->BuildRequirementIndex(class_index, pseudo_class_index, false);
+	requirement_index_built = true;
+}
+
+void StyleSheet::GetChangeReach(const Element* element, const String& name, bool is_class, bool& reaches_element, bool& reaches_siblings) const
+{
+	reaches_element = true;
+	reaches_siblings = true;
+	if (!requirement_index_built)
+		return;
+
+	reaches_element = false;
+	reaches_siblings = false;
+	const SelectorRequirementIndex& index = is_class ? class_index : pseudo_class_index;
+	auto it = index.find(name);
+	if (it == index.end())
+		return;
+
+	for (const SelectorRequirement& requirement : it->second)
+	{
+		if (!requirement.node->MatchesFixedRequirements(element, is_class ? &name : nullptr))
+			continue;
+		reaches_element = true;
+		if (requirement.inner || requirement.node->IsFollowedBySibling())
+		{
+			reaches_siblings = true;
+			return;
+		}
+	}
 }
 
 const NamedDecorator* StyleSheet::GetNamedDecorator(const String& name) const

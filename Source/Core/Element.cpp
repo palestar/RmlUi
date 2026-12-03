@@ -262,7 +262,7 @@ ElementPtr Element::Clone() const
 void Element::SetClass(const String& class_name, bool activate)
 {
 	if (meta->style.SetClass(class_name, activate))
-		DirtyDefinition(DirtyNodes::SelfAndSiblings);
+		DirtyDefinitionForChange(class_name, true);
 }
 
 bool Element::IsClassSet(const String& class_name) const
@@ -811,8 +811,7 @@ void Element::SetPseudoClass(const String& pseudo_class, bool activate)
 {
 	if (meta->style.SetPseudoClass(pseudo_class, activate, false))
 	{
-		// Include siblings in case of RCSS presence of sibling combinators '+', '~'.
-		DirtyDefinition(DirtyNodes::SelfAndSiblings);
+		DirtyDefinitionForChange(pseudo_class, false);
 		OnPseudoClassChange(pseudo_class, activate);
 	}
 }
@@ -2543,6 +2542,22 @@ void Element::DirtyDefinition(DirtyNodes dirty_nodes)
 			parent->dirty_child_definitions = true;
 		break;
 	}
+}
+
+void Element::DirtyDefinitionForChange(const String& name, bool is_class)
+{
+	// Only the definitions a selector can change are dirtied: a class or pseudo class that no selector requires of an element like this one
+	// changes none, and one that only a selector without a sibling combinator after it requires leaves the siblings' alone.  An element in no
+	// document dirties itself and its siblings, in case of RCSS sibling combinators '+', '~'.
+	bool reaches_element = true;
+	bool reaches_siblings = true;
+	if (const StyleSheet* style_sheet = GetStyleSheet())
+		style_sheet->GetChangeReach(this, name, is_class, reaches_element, reaches_siblings);
+
+	if (reaches_siblings)
+		DirtyDefinition(DirtyNodes::SelfAndSiblings);
+	else if (reaches_element)
+		DirtyDefinition(DirtyNodes::Self);
 }
 
 void Element::UpdateDefinition()

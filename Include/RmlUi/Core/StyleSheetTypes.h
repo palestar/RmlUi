@@ -79,6 +79,20 @@ struct StyleSheetIndex {
 	NodeIndex ids, classes, tags;
 	NodeList other;
 };
+
+/**
+   A node that requires a class or pseudo class of an element, and whether it is a node of an inner selector such as :not()'s.
+ */
+struct SelectorRequirement {
+	const StyleSheetNode* node;
+	bool inner;
+};
+
+/**
+   SelectorRequirementIndex maps each class or pseudo class named in a style sheet's selectors, the inner selectors of :not() included, to every
+   node that requires it of an element.
+ */
+using SelectorRequirementIndex = UnorderedMap<String, Vector<SelectorRequirement>>;
 } // namespace Rml
 
 namespace std {

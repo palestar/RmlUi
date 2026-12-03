@@ -657,6 +657,8 @@ protected:
 	enum class DirtyNodes { Self, SelfAndSiblings };
 	// Dirty the element style definition, including all descendants of the specified nodes.
 	void DirtyDefinition(DirtyNodes dirty_nodes);
+	// Dirty the definitions that setting or clearing the class (is_class) or pseudo class on this element can change.
+	void DirtyDefinitionForChange(const String& name, bool is_class);
 
 	void SetOwnerDocument(ElementDocument* document, bool force_set);
 

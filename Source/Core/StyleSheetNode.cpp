@@ -134,6 +134,53 @@ void StyleSheetNode::BuildIndex(StyleSheetIndex& styled_node_index) const
 		child->BuildIndex(styled_node_index);
 }
 
+void StyleSheetNode::BuildRequirementIndex(SelectorRequirementIndex& class_index, SelectorRequirementIndex& pseudo_class_index, bool inner) const
+{
+	for (const String& name : selector.class_names)
+		class_index[name].push_back({this, inner});
+	for (const String& name : selector.pseudo_class_names)
+		pseudo_class_index[name].push_back({this, inner});
+
+	for (const StructuralSelector& structural_selector : selector.structural_selectors)
+	{
+		if (structural_selector.selector_tree && structural_selector.selector_tree->root)
+			structural_selector.selector_tree->root->BuildRequirementIndex(class_index, pseudo_class_index, true);
+	}
+
+	for (auto& child : children)
+		child->BuildRequirementIndex(class_index, pseudo_class_index, inner);
+}
+
+bool StyleSheetNode::MatchesFixedRequirements(const Element* element, const String* ignored_class) const
+{
+	if (!selector.tag.empty() && selector.tag != element->GetTagName())
+		return false;
+
+	if (!selector.id.empty() && selector.id != element->GetId())
+		return false;
+
+	for (auto& name : selector.class_names)
+	{
+		if ((!ignored_class || name != *ignored_class) && !element->IsClassSet(name))
+			return false;
+	}
+
+	if (!selector.attributes.empty() && !MatchAttributes(element))
+		return false;
+
+	return true;
+}
+
+bool StyleSheetNode::IsFollowedBySibling() const
+{
+	for (auto& child : children)
+	{
+		if (child->selector.combinator == SelectorCombinator::NextSibling || child->selector.combinator == SelectorCombinator::SubsequentSibling)
+			return true;
+	}
+	return false;
+}
+
 int StyleSheetNode::GetSpecificity() const
 {
 	return specificity;

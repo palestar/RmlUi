@@ -53,6 +53,12 @@ public:
 	/// Returns the compiled element definition for a given element and its hierarchy.
 	SharedPtr<const ElementDefinition> GetElementDefinition(const Element* element) const;
 
+	/// Finds whose definitions setting or clearing a class (is_class) or a pseudo class on the element can change.  The element's, and with
+	/// it its descendants', when a selector requires the class or pseudo class of an element with the element's tag, id, attributes and other
+	/// classes; its siblings' too when such a selector's compound is followed by a sibling combinator, or is in an inner selector such as
+	/// :not()'s.  Both until the node index is built.
+	void GetChangeReach(const Element* element, const String& name, bool is_class, bool& reaches_element, bool& reaches_siblings) const;
+
 	/// Returns a list of instanced decorators from the declarations. The instances are cached for faster future retrieval.
 	const DecoratorPtrList& InstanceDecorators(RenderManager& render_manager, const DecoratorDeclarationList& declaration_list,
 		const PropertySource* decorator_source) const;
@@ -81,6 +87,11 @@ private:
 
 	// Map of all styled nodes, that is, they have one or more properties.
 	StyleSheetIndex styled_node_index;
+
+	// The nodes that require each class and each pseudo class, and whether they are indexed: built with the node index.
+	SelectorRequirementIndex class_index;
+	SelectorRequirementIndex pseudo_class_index;
+	bool requirement_index_built = false;
 
 	// Index of node sets to element definitions.
 	using ElementDefinitionCache = UnorderedMap<StyleSheetIndex::NodeList, SharedPtr<const ElementDefinition>>;
